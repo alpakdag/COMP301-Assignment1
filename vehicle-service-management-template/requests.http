@@ -1,0 +1,73 @@
+@base = http://localhost:8080/api
+
+### Health (200)
+GET {{base}}/health
+
+### Register customer (201)
+POST {{base}}/customers
+Content-Type: application/json
+
+{"fullName":"Test Customer","email":"test-{{$uuid}}@example.com","phone":"5551234567"}
+
+> {% client.global.set("customerId", response.body.id); client.test("Customer created", function(){ client.assert(response.status === 201); }); %}
+
+### Register vehicle (201)
+POST {{base}}/customers/{{customerId}}/vehicles
+Content-Type: application/json
+
+{"plateNumber":"34TEST01","brand":"Toyota","model":"Corolla","productionYear":2020}
+
+> {% client.global.set("vehicleId", response.body.id); client.test("Vehicle created", function(){ client.assert(response.status === 201); }); %}
+
+### List customer vehicles (200)
+GET {{base}}/customers/{{customerId}}/vehicles
+
+### Valid appointment (201, total 950)
+POST {{base}}/appointments
+Content-Type: application/json
+
+{"customerId":{{customerId}},"vehicleId":{{vehicleId}},"appointmentDate":"2026-12-15","items":[{"description":"Oil filter replacement","partId":101,"quantity":2},{"description":"Air filter replacement","partId":102,"quantity":1}]}
+
+> {% client.global.set("appointmentId", response.body.id); client.test("Appointment total", function(){client.assert(response.status === 201 && Number(response.body.estimatedTotal) === 950);}); %}
+
+### Get appointment with items (200)
+GET {{base}}/appointments/{{appointmentId}}
+
+### Query A (200)
+GET {{base}}/customers/{{customerId}}/appointments
+
+### Query B (200)
+GET {{base}}/vehicles/{{vehicleId}}/appointments
+
+### Query C (200, 950)
+GET {{base}}/customers/{{customerId}}/appointments/total
+
+### Query D (200)
+GET {{base}}/appointments/search?status=PENDING&afterDate=2026-12-01
+
+### Unavailable part (409)
+POST {{base}}/appointments
+Content-Type: application/json
+
+{"customerId":{{customerId}},"vehicleId":{{vehicleId}},"appointmentDate":"2026-12-15","items":[{"description":"Belt","partId":105,"quantity":1}]}
+
+### Unknown part (404)
+POST {{base}}/appointments
+Content-Type: application/json
+
+{"customerId":{{customerId}},"vehicleId":{{vehicleId}},"appointmentDate":"2026-12-15","items":[{"description":"Unknown","partId":999,"quantity":1}]}
+
+### Invalid quantity (400)
+POST {{base}}/appointments
+Content-Type: application/json
+
+{"customerId":{{customerId}},"vehicleId":{{vehicleId}},"appointmentDate":"2026-12-15","items":[{"description":"Filter","partId":101,"quantity":0}]}
+
+### Stop inventory application before sending this request (503)
+POST {{base}}/appointments
+Content-Type: application/json
+
+{"customerId":{{customerId}},"vehicleId":{{vehicleId}},"appointmentDate":"2026-12-15","items":[{"description":"Filter","partId":101,"quantity":1}]}
+
+### Confirm no failed appointment saved (200, total remains 950)
+GET {{base}}/customers/{{customerId}}/appointments/total
