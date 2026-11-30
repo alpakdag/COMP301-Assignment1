@@ -5,8 +5,6 @@
 **Course:** COMP 301
 **Assignment:** Assignment 1
 
-# Smart Vehicle Service & Parts Reservation Platform
-
 ## Project Description
 
 A Spring Boot microservice application for managing customers, vehicles and service appointments. The application communicates synchronously with the Parts Inventory Service to check part availability and calculate appointment costs.
